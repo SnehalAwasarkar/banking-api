@@ -2,6 +2,7 @@ package com.example.banking.service;
 
 import com.example.banking.dto.CustomerRequest;
 import com.example.banking.entity.Customer;
+import com.example.banking.entity.CustomerIdType;
 import com.example.banking.exception.ResourceNotFoundException;
 import com.example.banking.repository.CustomerRepository;
 import java.util.List;
@@ -17,7 +18,15 @@ public class CustomerService {
     }
 
     public Customer create(CustomerRequest request) {
-        Customer customer = new Customer(request.firstName(), request.lastName(), request.email(), request.phone());
+        Customer customer = new Customer(
+                request.firstName(),
+                request.lastName(),
+                request.email(),
+                request.phone(),
+                request.idNumber(),
+                request.idType(),
+                request.dateOfBirth()
+        );
         return customerRepository.save(customer);
     }
 
@@ -36,6 +45,9 @@ public class CustomerService {
         customer.setLastName(request.lastName());
         customer.setEmail(request.email());
         customer.setPhone(request.phone());
+        customer.setIdNumber(request.idNumber());
+        customer.setIdType(request.idType());
+        customer.setDateOfBirth(request.dateOfBirth());
         return customerRepository.save(customer);
     }
 

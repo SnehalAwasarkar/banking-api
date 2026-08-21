@@ -10,9 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.banking.dto.AccountRequest;
 import com.example.banking.entity.Customer;
+import com.example.banking.entity.CustomerIdType;
 import com.example.banking.repository.CustomerRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +43,8 @@ class AccountControllerIntegrationTest {
     @BeforeEach
     void createCustomer() {
         Customer customer = customerRepository.save(
-                new Customer("Grace", "Hopper", "grace@example.com", "5551234567"));
+                new Customer("Grace", "Hopper", "grace@example.com", "5551234567",
+                        "5551234567", CustomerIdType.PASSPORT, LocalDate.of(1985, 5, 5)));
         customerId = customer.getId();
     }
 

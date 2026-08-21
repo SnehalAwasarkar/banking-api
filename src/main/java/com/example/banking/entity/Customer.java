@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "customers")
@@ -32,15 +33,29 @@ public class Customer {
     @Column(nullable = false)
     private CustomerStatus status = CustomerStatus.ACTIVE;
 
+    @Column(nullable = false, length = 20)
+    private String idNumber;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private CustomerIdType idType;
+
+    @Column(nullable = false)
+    private LocalDate dateOfBirth;
+
     public Customer() {
     }
 
-    public Customer(String firstName, String lastName, String email, String phone) {
+    public Customer(String firstName, String lastName, String email, String phone,
+                     String idNumber, CustomerIdType idType, LocalDate dateOfBirth) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
         this.phone = phone;
         this.status = CustomerStatus.ACTIVE;
+        this.idNumber = idNumber;
+        this.idType = idType;
+        this.dateOfBirth = dateOfBirth;
     }
 
     public Long getId() {
@@ -89,5 +104,29 @@ public class Customer {
 
     public void setStatus(CustomerStatus status) {
         this.status = status;
+    }
+
+    public String getIdNumber() {
+        return idNumber;
+    }
+
+    public void setIdNumber(String idNumber) {
+        this.idNumber = idNumber;
+    }
+
+    public CustomerIdType getIdType() {
+        return idType;
+    }
+
+    public void setIdType(CustomerIdType idType) {
+        this.idType = idType;
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
     }
 }
