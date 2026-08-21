@@ -39,6 +39,19 @@ public class CustomerService {
         return customerRepository.findAll();
     }
 
+    public List<Customer> search(String q) {
+        if (q == null) {
+            return listAll();
+        }
+
+        String trimmed = q.trim();
+        if (trimmed.isBlank()) {
+            return listAll();
+        }
+
+        return customerRepository.searchByQ("%" + trimmed + "%");
+    }
+
     public Customer update(Long id, CustomerRequest request) {
         Customer customer = getById(id);
         customer.setFirstName(request.firstName());

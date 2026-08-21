@@ -12,6 +12,7 @@ import com.example.banking.dto.CustomerRequest;
 import com.example.banking.entity.CustomerIdType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -30,6 +31,52 @@ class CustomerControllerIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @BeforeEach
+    void seedCustomers() throws Exception {
+        createCustomer(
+                new CustomerRequest(
+                        "Ada",
+                        "Lovelace",
+                        "ada@example.com",
+                        "1234567890",
+                        "12345678",
+                        CustomerIdType.PASSPORT,
+                        LocalDate.of(1990, 1, 1)
+                )
+        );
+
+        createCustomer(
+                new CustomerRequest(
+                        "Grace",
+                        "Hopper",
+                        "grace@example.com",
+                        "5551234567",
+                        "55512345",
+                        CustomerIdType.NATIONAL_ID,
+                        LocalDate.of(1985, 5, 5)
+                )
+        );
+
+        createCustomer(
+                new CustomerRequest(
+                        "Alan",
+                        "Turing",
+                        "alan@EXAMPLE.com",
+                        "9990001111",
+                        "99900011",
+                        CustomerIdType.DRIVING_LICENSE,
+                        LocalDate.of(1912, 6, 23)
+                )
+        );
+    }
+
+    private void createCustomer(CustomerRequest request) throws Exception {
+        mockMvc.perform(post("/api/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
 
     @Test
     void createGetListUpdateAndDeleteCustomer() throws Exception {
@@ -63,7 +110,7 @@ class CustomerControllerIntegrationTest {
 
         mockMvc.perform(get("/api/customers"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)));
+                .andExpect(jsonPath("$", hasSize(4)));
 
         CustomerRequest updateRequest = new CustomerRequest(
                 "Ada",
@@ -153,5 +200,82 @@ class CustomerControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void searchWithNonBlankQFiltersByFirstNameAndKeepsResponseShape() throws Exception {
+        mockMvc.perform(get("/api/customers").param("q", "ada"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].firstName").value("Ada"))
+                .andExpect(jsonPath("$[0].email").value("ada@example.com"))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"));
+    }
+
+    @Test
+    void searchWithLovekaceMatchesLastName() throws Exception {
+        mockMvc.perform(get("/api/customers").param("q", "lovelace"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].lastName").value("Lovelace"));
+    }
+
+    @Test
+    void searchWithMultiWordQMatchesCombinedFirstAndLast() throws Exception {
+        mockMvc.perform(get("/api/customers").param("q", "ada lov"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].firstName").value("Ada"))
+                .andExpect(jsonPath("$[0].lastName").value("Lovelace"));
+    }
+
+    @Test
+    void searchIsCaseInsensitive() throws Exception {
+        mockMvc.perform(get("/api/customers").param("q", "ADA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].email").value("ada@example.com"));
+    }
+
+    @Test
+    void searchWithExactSingleSpaceBetweenTrimmedNames() throws Exception {
+        mockMvc.perform(get("/api/customers").param("q", "  ada  lov "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].idType").value("PASSPORT"))
+                .andExpect(jsonPath("$[0].dateOfBirth").value("1990-01-01"));
+    }
+
+    @Test
+    void searchWithEmptyQBehavesLikeOmittedQ() throws Exception {
+        mockMvc.perform(get("/api/customers").param("q", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)));
+
+        mockMvc.perform(get("/api/customers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)));
+    }
+
+    @Test
+    void searchWithNonExistentQReturnsEmptyArray() throws Exception {
+        mockMvc.perform(get("/api/customers").param("q", "nonexistentxyz"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void searchWithSpecialCharactersDoesNotErrorAndIsTreatedAsLiteral() throws Exception {
+        mockMvc.perform(get("/api/customers").param("q", "%"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mockMvc.perform(get("/api/customers").param("q", "'"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mockMvc.perform(get("/api/customers").param("q", "_"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
     }
 }
