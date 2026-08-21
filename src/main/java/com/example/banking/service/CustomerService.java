@@ -18,6 +18,9 @@ public class CustomerService {
 
     public Customer create(CustomerRequest request) {
         Customer customer = new Customer(request.firstName(), request.lastName(), request.email(), request.phone());
+        customer.setIdNumber(request.idNumber());
+        customer.setIdType(request.idType());
+        customer.setDateOfBirth(request.dateOfBirth());
         return customerRepository.save(customer);
     }
 
@@ -36,6 +39,9 @@ public class CustomerService {
         customer.setLastName(request.lastName());
         customer.setEmail(request.email());
         customer.setPhone(request.phone());
+        customer.setIdNumber(request.idNumber());
+        customer.setIdType(request.idType());
+        customer.setDateOfBirth(request.dateOfBirth());
         return customerRepository.save(customer);
     }
 

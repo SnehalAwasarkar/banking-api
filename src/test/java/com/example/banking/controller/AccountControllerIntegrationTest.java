@@ -10,9 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.banking.dto.AccountRequest;
 import com.example.banking.entity.Customer;
+import com.example.banking.entity.CustomerIdType;
 import com.example.banking.repository.CustomerRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +44,10 @@ class AccountControllerIntegrationTest {
     void createCustomer() {
         Customer customer = customerRepository.save(
                 new Customer("Grace", "Hopper", "grace@example.com", "5551234567"));
+        customer.setIdNumber("ID-999");
+        customer.setIdType(CustomerIdType.NATIONAL_ID);
+        customer.setDateOfBirth(LocalDate.now().minusDays(1));
+        customerRepository.save(customer);
         customerId = customer.getId();
     }
 
@@ -56,13 +62,17 @@ class AccountControllerIntegrationTest {
                 .andExpect(jsonPath("$.accountNumber").value("ACC-001"))
                 .andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"))
                 .andExpect(jsonPath("$.customerId").value(customerId))
+                .andExpect(jsonPath("$.customerIdNumber").value("ID-999"))
+                .andExpect(jsonPath("$.customerIdType").value("NATIONAL_ID"))
+                .andExpect(jsonPath("$.customerDateOfBirth").value(LocalDate.now().minusDays(1).toString()))
                 .andReturn().getResponse().getContentAsString();
 
         Long id = objectMapper.readTree(createResponse).get("id").asLong();
 
         mockMvc.perform(get("/api/accounts/{id}", id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type").value("SAVINGS"));
+                .andExpect(jsonPath("$.type").value("SAVINGS"))
+                .andExpect(jsonPath("$.customerIdNumber").value("ID-999"));
 
         mockMvc.perform(get("/api/accounts"))
                 .andExpect(status().isOk())

@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "customers")
@@ -31,6 +32,16 @@ public class Customer {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CustomerStatus status = CustomerStatus.ACTIVE;
+
+    @Column
+    private String idNumber;
+
+    @Enumerated(EnumType.STRING)
+    @Column
+    private CustomerIdType idType;
+
+    @Column
+    private LocalDate dateOfBirth;
 
     public Customer() {
     }
@@ -89,5 +100,29 @@ public class Customer {
 
     public void setStatus(CustomerStatus status) {
         this.status = status;
+    }
+
+    public String getIdNumber() {
+        return idNumber;
+    }
+
+    public void setIdNumber(String idNumber) {
+        this.idNumber = idNumber;
+    }
+
+    public CustomerIdType getIdType() {
+        return idType;
+    }
+
+    public void setIdType(CustomerIdType idType) {
+        this.idType = idType;
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
     }
 }
