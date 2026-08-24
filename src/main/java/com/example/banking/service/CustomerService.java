@@ -30,6 +30,21 @@ public class CustomerService {
         return customerRepository.findAll();
     }
 
+    public List<Customer> search(String q) {
+        if (q == null || q.isBlank()) {
+            return listAll();
+        }
+        String escaped = escapeLikePattern(q);
+        return customerRepository.searchByTerm(escaped);
+    }
+
+    private String escapeLikePattern(String value) {
+        return value
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+    }
+
     public Customer update(Long id, CustomerRequest request) {
         Customer customer = getById(id);
         customer.setFirstName(request.firstName());

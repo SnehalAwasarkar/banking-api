@@ -74,4 +74,93 @@ class CustomerControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest());
     }
+
+    private void createCustomer(String firstName, String lastName, String email) throws Exception {
+        CustomerRequest request = new CustomerRequest(firstName, lastName, email, "1234567890");
+        mockMvc.perform(post("/api/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void searchByFirstNameCaseInsensitive() throws Exception {
+        createCustomer("Ada", "Lovelace", "ada@example.com");
+        createCustomer("Grace", "Hopper", "grace@example.com");
+
+        mockMvc.perform(get("/api/customers").param("q", "ada"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].firstName").value("Ada"));
+
+        mockMvc.perform(get("/api/customers").param("q", "ADA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].firstName").value("Ada"));
+    }
+
+    @Test
+    void searchByLastNamePartialMatch() throws Exception {
+        createCustomer("Ada", "Lovelace", "ada@example.com");
+        createCustomer("Grace", "Hopper", "grace@example.com");
+
+        mockMvc.perform(get("/api/customers").param("q", "lovelace"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].lastName").value("Lovelace"));
+    }
+
+    @Test
+    void searchByCombinedFirstAndLastName() throws Exception {
+        createCustomer("Ada", "Lovelace", "ada@example.com");
+        createCustomer("Grace", "Hopper", "grace@example.com");
+
+        mockMvc.perform(get("/api/customers").param("q", "ada lov"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].firstName").value("Ada"));
+    }
+
+    @Test
+    void searchByEmailSubstring() throws Exception {
+        createCustomer("Ada", "Lovelace", "ada@example.com");
+        createCustomer("Grace", "Hopper", "grace@example.com");
+
+        mockMvc.perform(get("/api/customers").param("q", "example.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void searchWithNoMatchesReturnsEmptyArray() throws Exception {
+        createCustomer("Ada", "Lovelace", "ada@example.com");
+
+        mockMvc.perform(get("/api/customers").param("q", "nonexistentxyz"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void searchWithBlankQReturnsAllCustomers() throws Exception {
+        createCustomer("Ada", "Lovelace", "ada@example.com");
+        createCustomer("Grace", "Hopper", "grace@example.com");
+
+        mockMvc.perform(get("/api/customers").param("q", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void searchWithSpecialCharactersDoesNotErrorOrMatchSpuriously() throws Exception {
+        createCustomer("Ada", "Lovelace", "ada@example.com");
+        createCustomer("Grace", "Hopper", "grace@example.com");
+
+        mockMvc.perform(get("/api/customers").param("q", "100%"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mockMvc.perform(get("/api/customers").param("q", "a_a"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
 }
